@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5S Audit Tracker</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3347;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+    --nok: #ef4444;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --font: 'Inter', system-ui, sans-serif;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  /* ── Layout ── */
+  #app { display: flex; flex-direction: column; min-height: 100vh; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -.3px; }
+  .logo-mark { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #000; }
+  .badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+  .user-info { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .btn-logout { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; transition: all .15s; }
+  .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+  .main { flex: 1; padding: 24px 20px; max-width: 900px; margin: 0 auto; width: 100%; }
+
+  /* ── Nav tabs ── */
+  .nav { display: flex; gap: 4px; margin-bottom: 24px; background: var(--surface); border-radius: var(--radius); padding: 4px; }
+  .nav-btn { flex: 1; background: none; border: none; color: var(--muted); padding: 10px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .nav-btn svg { width: 18px; height: 18px; }
+  .nav-btn.active { background: var(--surface2); color: var(--accent); }
+  .nav-btn:hover:not(.active) { color: var(--text); }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 16px; }
+
+  /* ── LOGIN ── */
+  #loginScreen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; background: var(--bg); }
+  .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px 36px; width: 100%; max-width: 380px; }
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo .logo-mark { width: 56px; height: 56px; font-size: 22px; border-radius: 14px; margin: 0 auto 12px; }
+  .login-logo h1 { font-size: 22px; font-weight: 700; }
+  .login-logo p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .form-select, .form-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; transition: border-color .15s; }
+  .form-select:focus, .form-input:focus { border-color: var(--accent); }
+  .btn-primary { width: 100%; background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-primary:disabled { opacity: .4; cursor: default; }
+  .error-msg { color: var(--danger); font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+
+  /* ── AUDIT FORM ── */
+  .select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .s-section { background: var(--surface2); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .s-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .s-title { font-size: 14px; font-weight: 700; }
+  .s-score { font-size: 13px; font-weight: 600; }
+  .item-row { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .item-row:last-child { border-bottom: none; }
+  .item-top { display: flex; align-items: flex-start; gap: 12px; }
+  .item-code { background: var(--border); color: var(--muted); border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }
+  .item-desc { font-size: 13px; line-height: 1.5; flex: 1; }
+  .toggle-group { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .toggle-btn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 6px; padding: 5px 14px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all .15s; }
+  .toggle-btn.ok.active { background: var(--ok); border-color: var(--ok); color: #000; }
+  .toggle-btn.nok.active { background: var(--nok); border-color: var(--nok); color: #fff; }
+  .nok-fields { margin-top: 12px; display: grid; gap: 8px; animation: fadeIn .2s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+  .nok-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nok-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .nok-fields textarea, .nok-fields input[type=date] { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 56px; font-family: inherit; }
+  .nok-fields input[type=date] { min-height: auto; }
+  .nok-fields textarea:focus, .nok-fields input[type=date]:focus { border-color: var(--accent); }
+  .submit-bar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--border); padding: 16px 20px; display: flex; gap: 12px; align-items: center; }
+  .score-preview { font-size: 13px; color: var(--muted); flex: 1; }
+  .score-preview b { color: var(--accent); font-size: 18px; }
+  .btn-submit { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 12px 28px; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+  .btn-submit:hover { opacity: .85; }
+  .btn-submit:disabled { opacity: .4; cursor: default; }
+  .last-audit-banner { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; }
+  .last-audit-banner .lba-head { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .last-audit-banner .lba-info { display: flex; gap: 16px; flex-wrap: wrap; }
+  .lba-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+  .nok-chip { background: rgba(239,68,68,.15); color: var(--nok); border: 1px solid rgba(239,68,68,.3); }
+
+  /* ── DASHBOARD ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .kpi-val { font-size: 32px; font-weight: 700; line-height: 1; }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi.accent .kpi-val { color: var(--accent); }
+  .kpi.warn .kpi-val { color: var(--warn); }
+  .kpi.blue .kpi-val { color: var(--accent2); }
+  .line-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .line-table th { text-align: left; padding: 8px 12px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); }
+  .line-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .line-table tr:last-child td { border-bottom: none; }
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar { height: 6px; border-radius: 3px; background: var(--border); flex: 1; min-width: 60px; }
+  .score-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+  .score-bar-fill.warn { background: var(--warn); }
+  .score-bar-fill.danger { background: var(--danger); }
+  .score-num { font-weight: 700; min-width: 38px; }
+  .mini-trend { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+  .mini-bar { width: 8px; border-radius: 2px; background: var(--accent2); opacity: .7; }
+  .recent-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .recent-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .recent-table tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 600; }
+  .pill.green { background: rgba(34,197,94,.15); color: var(--ok); }
+  .pill.yellow { background: rgba(245,158,11,.15); color: var(--warn); }
+  .pill.red { background: rgba(239,68,68,.15); color: var(--danger); }
+
+  /* ── HISTORY ── */
+  .line-select-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; }
+  .line-select-row .form-group { flex: 1; margin: 0; min-width: 160px; }
+  .btn-sec { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all .15s; white-space: nowrap; }
+  .btn-sec:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sec.print-btn { display: flex; align-items: center; gap: 6px; }
+  .btn-sec.print-btn svg { width: 15px; height: 15px; }
+  .audit-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+  .audit-card-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; }
+  .audit-card-head:hover { background: var(--surface2); }
+  .audit-card-body { padding: 0 16px 16px; border-top: 1px solid var(--border); }
+  .items-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
+  .item-chip { border-radius: 5px; padding: 4px 6px; font-size: 10px; font-weight: 700; text-align: center; }
+  .item-chip.ok { background: rgba(34,197,94,.15); color: var(--ok); }
+  .item-chip.nok { background: rgba(239,68,68,.15); color: var(--nok); }
+  .action-list { margin-top: 12px; display: grid; gap: 6px; }
+  .action-item { background: var(--surface2); border-radius: 6px; padding: 10px 12px; font-size: 12px; }
+  .action-item .ai-code { color: var(--warn); font-weight: 700; margin-bottom: 4px; }
+  .action-item .ai-problem { color: var(--text); }
+  .action-item .ai-action { color: var(--muted); margin-top: 3px; }
+
+  /* ── ACTIONS ── */
+  .actions-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .actions-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 20px; padding: 5px 14px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all .15s; }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #000; }
+  .actions-line-filter { display: flex; gap: 8px; align-items: center; }
+  .actions-line-filter select.form-select { min-width: 160px; padding: 7px 10px; font-size: 12px; }
+  .action-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .action-table th { padding: 8px 10px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); }
+  .action-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .action-table tr:last-child td { border-bottom: none; }
+  .overdue { color: var(--danger) !important; font-weight: 600; }
+  .status-badge { border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+  .status-badge.open { background: rgba(245,158,11,.15); color: var(--warn); }
+  .status-badge.closed { background: rgba(34,197,94,.15); color: var(--ok); }
+
+  /* ── SPINNER ── */
+  .spinner-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px; color: var(--muted); gap: 12px; }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state svg { margin-bottom: 12px; opacity: .4; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── Toast ── */
+  #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: all .3s; z-index: 999; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.success { border-color: var(--ok); color: var(--ok); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* ── PRINT REPORT (hidden on screen, shown only when printing) ── */
+  #printArea { display: none; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { display: block; position: absolute; top: 0; left: 0; width: 100%; background: #fff; color: #111; padding: 20px; }
+    .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+    .print-header h1 { font-size: 20px; }
+    .print-header .print-meta { font-size: 12px; text-align: right; color: #333; }
+    .print-section-title { font-size: 14px; font-weight: 700; margin: 18px 0 8px; border-bottom: 1px solid #999; padding-bottom: 4px; }
+    .print-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px; }
+    .print-table th, .print-table td { border: 1px solid #999; padding: 5px 7px; text-align: left; }
+    .print-table th { background: #eee; }
+    .print-audit-block { margin-bottom: 16px; page-break-inside: avoid; }
+    .print-audit-block .pa-head { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .print-ok { color: #15803d; font-weight: 700; }
+    .print-nok { color: #b91c1c; font-weight: 700; }
+    .print-overdue { color: #b91c1c; font-weight: 700; }
+  }
+
+  @media (max-width: 600px) {
+    .select-row { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .nok-grid { grid-template-columns: 1fr; }
+    .items-grid { grid-template-columns: repeat(4, 1fr); }
+    .main { padding: 16px 12px; }
+    .login-box { padding: 28px 20px; }
+    .nav-btn span { display: none; }
+    .actions-toolbar { flex-direction: column; align-items: stretch; }
+    .actions-line-filter { width: 100%; }
+    .actions-line-filter select.form-select { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-mark">5S</div>
+      <h1>Audit Tracker</h1>
+      <p>Identify yourself to continue</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Auditor</label>
+      <select id="loginSelect" class="form-select"><option value="">Loading...</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">PIN</label>
+      <input id="loginPin" type="password" class="form-input" placeholder="4-digit PIN" maxlength="4" inputmode="numeric">
+    </div>
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()">Enter</button>
+    <div class="error-msg" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo"><div class="logo-mark">5S</div>Audit Tracker</div>
+      <span class="badge" id="headerLine">—</span>
+    </div>
+    <div class="user-info">
+      <span id="headerUser"></span>
+      <button class="btn-logout" onclick="logout()">Exit</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <nav class="nav">
+      <button class="nav-btn active" onclick="showTab('audit')" id="tab-audit">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span>New Audit</span>
+      </button>
+      <button class="nav-btn" onclick="showTab('dashboard')" id="tab-dashboard">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" onclick="showTab('history')" id="tab-history">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" onclick="showTab('actions')" id="tab-actions">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span>Actions</span>
+      </button>
+    </nav>
+
+    <!-- AUDIT TAB -->
+    <div id="tab-content-audit">
+      <div class="select-row">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Line / Area</label>
+          <select id="auditLine" class="form-select" onchange="onLineChange()"><option value="">Select...</option></select>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Audit Date</label>
+          <input type="date" id="auditDate" class="form-select">
+        </div>
+      </div>
+      <div id="lastAuditBanner"></div>
+      <div id="checklistContainer"></div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="submit-bar" id="submitBar" style="display:none">
+      <div class="score-preview">Score: <b id="liveScore">—</b>%</div>
+      <button class="btn-submit" id="submitBtn" onclick="submitAudit()">Save Audit ✓</button>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-content-dashboard" style="display:none">
+      <div id="dashboardContent"><div class="spinner-wrap"><div class="spinner"></div><span>Loading...</span></div></div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="tab-content-history" style="display:none">
+      <div class="line-select-row">
+        <div class="form-group">
+          <label class="form-label">Select Line</label>
+          <select id="historyLine" class="form-select"><option value="">All lines</option></select>
+        </div>
+        <button class="btn-sec" onclick="loadHistory()">View</button>
+        <button class="btn-sec print-btn" onclick="printHistory()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+          Print PDF
+        </button>
+      </div>
+      <div id="historyContent"></div>
+    </div>
+
+    <!-- ACTIONS TAB -->
+    <div id="tab-content-actions" style="display:none">
+      <div class="actions-toolbar">
+        <div class="actions-filter">
+          <button class="filter-btn active" onclick="filterActions('ALL',this)">All</button>
+          <button class="filter-btn" onclick="filterActions('OPEN',this)">Open</button>
+          <button class="filter-btn" onclick="filterActions('CLOSED',this)">Closed</button>
+          <button class="filter-btn" onclick="filterActions('OVERDUE',this)">Overdue</button>
+        </div>
+        <div class="actions-line-filter">
+          <select id="actionsLineFilter" class="form-select" onchange="renderActions()">
+            <option value="">All lines</option>
+          </select>
+          <button class="btn-sec print-btn" onclick="printActions()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+            Print PDF
+          </button>
+        </div>
+      </div>
+      <div id="actionsContent"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Hidden print-only area, populated dynamically before window.print() -->
+<div id="printArea"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let state = {
+  user: null,
+  auditors: [],
+  lines: [],
+  checklist: [],
+  answers: {},   // { code: 'OK'|'NOK' }
+  nokData: {},   // { code: { problem, rootCause, action, plannedDate } }
+  allActions: []
+};
+
+// ── Boot ───────────────────────────────────────────────────────
+window.onload = async () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('auditDate').value = today;
+
+  const auditors = await call('getAuditors');
+  state.auditors = auditors;
+  const sel = document.getElementById('loginSelect');
+  sel.innerHTML = '<option value="">— Select —</option>' + auditors.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+
+  const lines = await call('getLines');
+  state.lines = lines;
+  const auditLine = document.getElementById('auditLine');
+  const historyLine = document.getElementById('historyLine');
+  const actionsLineFilter = document.getElementById('actionsLineFilter');
+  lines.forEach(l => {
+    auditLine.innerHTML += `<option value="${l.id}" data-name="${l.name}">${l.name}</option>`;
+    historyLine.innerHTML += `<option value="${l.name}">${l.name}</option>`;
+    actionsLineFilter.innerHTML += `<option value="${l.name}">${l.name}</option>`;
+  });
+
+  state.checklist = await call('getChecklist');
+};
+
+// ── Auth ───────────────────────────────────────────────────────
+async function doLogin() {
+  const sel = document.getElementById('loginSelect');
+  const pin = document.getElementById('loginPin').value.trim();
+  const id = sel.value;
+  const name = sel.options[sel.selectedIndex]?.text;
+  if (!id || !pin) { document.getElementById('loginErr').textContent = 'Select your name and enter your PIN.'; return; }
+  document.getElementById('loginBtn').disabled = true;
+  const res = await call('login', name, pin);
+  document.getElementById('loginBtn').disabled = false;
+  if (res.ok) {
+    state.user = { id: res.id, name: res.name };
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('headerUser').textContent = res.name;
+  } else {
+    document.getElementById('loginErr').textContent = 'Incorrect PIN. Try again.';
+    document.getElementById('loginPin').value = '';
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') doLogin();
+});
+
+function logout() {
+  state.user = null; state.answers = {}; state.nokData = {};
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginPin').value = '';
+  document.getElementById('loginErr').textContent = '';
+}
+
+// ── Tab navigation ─────────────────────────────────────────────
+function showTab(name) {
+  ['audit','dashboard','history','actions'].forEach(t => {
+    document.getElementById(`tab-content-${t}`).style.display = t===name ? 'block' : 'none';
+    document.getElementById(`tab-${t}`).classList.toggle('active', t===name);
+  });
+  document.getElementById('submitBar').style.display = name==='audit' ? 'flex' : 'none';
+  if (name==='dashboard') loadDashboard();
+  if (name==='actions') loadActions();
+}
+
+// ── Checklist ──────────────────────────────────────────────────
+async function onLineChange() {
+  const sel = document.getElementById('auditLine');
+  const lineId = sel.value;
+  const lineName = sel.options[sel.selectedIndex]?.getAttribute('data-name') || '';
+  document.getElementById('headerLine').textContent = lineName || '—';
+  state.answers = {}; state.nokData = {};
+
+  if (!lineId) { document.getElementById('checklistContainer').innerHTML = ''; document.getElementById('lastAuditBanner').innerHTML = ''; return; }
+
+  // Last audit banner
+  const last = await call('getLastAudit', lineId);
+  renderLastAuditBanner(last);
+  renderChecklist();
+}
+
+function renderLastAuditBanner(last) {
+  const el = document.getElementById('lastAuditBanner');
+  if (!last) { el.innerHTML = `<div class="last-audit-banner"><div class="lba-head">Previous audit</div><span style="color:var(--muted);font-size:13px">No previous audits for this line.</span></div>`; return; }
+  const nok = Object.values(last.items).filter(v=>v==='NOK').length;
+  const total = Object.values(last.items).length;
+  const score = total ? Math.round(((total-nok)/total)*100) : 0;
+  el.innerHTML = `
+    <div class="last-audit-banner">
+      <div class="lba-head">📋 Previous audit — context for continuity</div>
+      <div class="lba-info">
+        <span class="lba-chip">Auditor: <b>${last.auditor}</b></span>
+        <span class="lba-chip">Date: <b>${new Date(last.timestamp).toLocaleDateString()}</b></span>
+        <span class="lba-chip">Score: <b>${score}%</b></span>
+        ${nok > 0 ? `<span class="lba-chip nok-chip">⚠ ${nok} NOK items pending</span>` : '<span class="lba-chip" style="color:var(--ok)">✓ All OK last time</span>'}
+      </div>
+      ${last.actions.length ? `<div style="margin-top:10px;font-size:12px;color:var(--muted)">Open actions: ${last.actions.map(a=>`<b style="color:var(--warn)">${a.code}</b>`).join(', ')}</div>` : ''}
+    </div>`;
+}
+
+const S_LABELS = { 1:'1S — Sort (Seiri)', 2:'2S — Set in Order (Seiton)', 3:'3S — Shine (Seiso)', 4:'4S — Standardize (Seiketsu)', 5:'5S — Sustain (Shitsuke)' };
+const S_COLORS = { 1:'#3b82f6', 2:'#8b5cf6', 3:'#06b6d4', 4:'#f59e0b', 5:'#00d4aa' };
+
+function renderChecklist() {
+  const cl = state.checklist;
+  const groups = {};
+  cl.forEach(item => { if (!groups[item.s]) groups[item.s] = []; groups[item.s].push(item); });
+  let html = '';
+  for (const s of [1,2,3,4,5]) {
+    if (!groups[s]) continue;
+    html += `<div class="s-section">
+      <div class="s-header">
+        <span class="s-title" style="color:${S_COLORS[s]}">${S_LABELS[s]}</span>
+        <span class="s-score" id="score-s${s}" style="color:${S_COLORS[s]}">—</span>
+      </div>`;
+    groups[s].forEach(item => {
+      html += `<div class="item-row" id="row-${item.code}">
+        <div class="item-top">
+          <span class="item-code">${item.code}</span>
+          <span class="item-desc">${item.description}</span>
+          <div class="toggle-group">
+            <button class="toggle-btn ok" onclick="setAnswer('${item.code}','OK',${item.s})">OK</button>
+            <button class="toggle-btn nok" onclick="setAnswer('${item.code}','NOK',${item.s})">NOK</button>
+          </div>
+        </div>
+        <div class="nok-fields" id="nok-${item.code}" style="display:none">
+          <div class="nok-grid">
+            <div><div class="nok-label">Problem found</div>
+              <textarea id="pr-${item.code}" placeholder="Describe the problem..." oninput="updateNok('${item.code}')"></textarea></div>
+            <div><div class="nok-label">Root cause</div>
+              <textarea id="ca-${item.code}" placeholder="What caused it?" oninput="updateNok('${item.code}')"></textarea></div>
+          </div>
+          <div><div class="nok-label">Action / Corrective measure</div>
+            <textarea id="ac-${item.code}" placeholder="What will be done?" oninput="updateNok('${item.code}')"></textarea></div>
+          <div><div class="nok-label">Planned date</div>
+            <input type="date" id="fp-${item.code}" onchange="updateNok('${item.code}')"></div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  document.getElementById('checklistContainer').innerHTML = html;
+  document.getElementById('submitBar').style.display = 'flex';
+  updateScore();
+}
+
+function setAnswer(code, val, s) {
+  state.answers[code] = val;
+  const row = document.getElementById(`row-${code}`);
+  row.querySelectorAll('.toggle-btn.ok').forEach(b => b.classList.toggle('active', val==='OK'));
+  row.querySelectorAll('.toggle-btn.nok').forEach(b => b.classList.toggle('active', val==='NOK'));
+  document.getElementById(`nok-${code}`).style.display = val==='NOK' ? 'grid' : 'none';
+  if (val==='OK') { delete state.nokData[code]; }
+  updateScore(s);
+}
+
+function updateNok(code) {
+  state.nokData[code] = {
+    problem: document.getElementById(`pr-${code}`).value,
+    rootCause: document.getElementById(`ca-${code}`).value,
+    action: document.getElementById(`ac-${code}`).value,
+    plannedDate: document.getElementById(`fp-${code}`).value
+  };
+}
+
+function updateScore(s) {
+  const cl = state.checklist;
+  const answered = cl.filter(i => state.answers[i.code]);
+  const ok = answered.filter(i => state.answers[i.code]==='OK');
+  const pct = answered.length ? Math.round((ok.length/cl.length)*100) : '—';
+  document.getElementById('liveScore').textContent = pct;
+
+  // Per-S scores
+  for (const sec of [1,2,3,4,5]) {
+    const group = cl.filter(i => i.s===sec);
+    const gAnswered = group.filter(i => state.answers[i.code]);
+    const gOk = gAnswered.filter(i => state.answers[i.code]==='OK');
+    const el = document.getElementById(`score-s${sec}`);
+    if (el) el.textContent = gAnswered.length ? `${gOk.length}/${group.length}` : `0/${group.length}`;
+  }
+}
+
+async function submitAudit() {
+  const selEl = document.getElementById('auditLine');
+  const lineId = selEl.value;
+  const lineName = selEl.options[selEl.selectedIndex]?.getAttribute('data-name') || '';
+  if (!lineId) { showToast('Select a line first.','error'); return; }
+  const answered = state.checklist.filter(i => state.answers[i.code]);
+  if (answered.length < state.checklist.length) {
+    showToast(`${state.checklist.length - answered.length} items without answer.`, 'error'); return;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  const items = state.checklist.map(i => ({ code: i.code, result: state.answers[i.code] }));
+  const actions = Object.entries(state.nokData).map(([code, d]) => ({ code, ...d }));
+  const res = await call('submitAudit', { auditorId: state.user.id, auditorName: state.user.name, lineId, lineName, items, actions });
+  btn.disabled = false; btn.textContent = 'Save Audit ✓';
+  if (res.ok) {
+    showToast('✓ Audit saved correctly.','success');
+    state.answers = {}; state.nokData = {};
+    document.getElementById('checklistContainer').innerHTML = '';
+    document.getElementById('lastAuditBanner').innerHTML = '';
+    document.getElementById('auditLine').value = '';
+    document.getElementById('headerLine').textContent = '—';
+  } else showToast('Error saving. Try again.','error');
+}
+
+// ── Dashboard ──────────────────────────────────────────────────
+async function loadDashboard() {
+  document.getElementById('dashboardContent').innerHTML = '<div class="spinner-wrap"><div class="spinner"></div><span>Loading...</span></div>';
+  let d;
+  try { d = await call('getDashboardData'); }
+  catch(e) { document.getElementById('dashboardContent').innerHTML = `<div class="empty-state"><p>Error loading dashboard.<br><small style="color:var(--danger)">${e}</small></p></div>`; return; }
+  if (!d.byLine.length) {
+    document.getElementById('dashboardContent').innerHTML = '<div class="empty-state"><p>No audits recorded yet.<br>Start with a new audit.</p></div>';
+    return;
+  }
+  const avgScore = d.byLine.length ? Math.round(d.byLine.reduce((s,l)=>s+l.latest,0)/d.byLine.length) : 0;
+  const scoreColor = avgScore>=80?'accent':avgScore>=60?'warn':'blue';
+  let html = `
+    <div class="kpi-grid">
+      <div class="kpi ${scoreColor}"><div class="kpi-val">${avgScore}%</div><div class="kpi-label">Avg. 5S Score</div></div>
+      <div class="kpi warn"><div class="kpi-val">${d.openActions}</div><div class="kpi-label">Open Actions</div></div>
+      <div class="kpi blue"><div class="kpi-val">${d.byLine.length}</div><div class="kpi-label">Lines Tracked</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Score by Line</div>
+      <table class="line-table">
+        <thead><tr><th>Line</th><th>Score</th><th>Trend (last 6)</th><th>Last Auditor</th></tr></thead>
+        <tbody>`;
+  d.byLine.forEach(l => {
+    const cls = l.latest>=80?'':l.latest>=60?'warn':'danger';
+    html += `<tr>
+      <td style="font-weight:600">${l.line}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill ${cls}" style="width:${l.latest}%"></div></div><span class="score-num" style="color:${l.latest>=80?'var(--ok)':l.latest>=60?'var(--warn)':'var(--danger)'}">${l.latest}%</span></div></td>
+      <td><div class="mini-trend">${l.trend.map(t=>`<div class="mini-bar" style="height:${Math.max(4,t.score*0.28)}px;opacity:${0.4+t.score/160}"></div>`).join('')}</div></td>
+      <td style="color:var(--muted);font-size:12px">${l.auditor}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  if (d.recentAudits.length) {
+    html += `<div class="card"><div class="card-title">Recent Audits</div><table class="recent-table">`;
+    d.recentAudits.forEach(a => {
+      const cls = a.score>=80?'green':a.score>=60?'yellow':'red';
+      html += `<tr><td style="font-weight:600">${a.line}</td><td style="color:var(--muted)">${a.auditor}</td><td><span class="pill ${cls}">${a.score}%</span></td><td style="color:var(--muted);font-size:12px">${a.ts}</td></tr>`;
+    });
+    html += `</table></div>`;
+  }
+  document.getElementById('dashboardContent').innerHTML = html;
+}
+
+// ── History ────────────────────────────────────────────────────
+let lastHistoryData = [];
+let lastHistoryLineLabel = '';
+
+async function loadHistory() {
+  const line = document.getElementById('historyLine').value;
+  lastHistoryLineLabel = line || 'All Lines';
+  document.getElementById('historyContent').innerHTML = '<div class="spinner-wrap"><div class="spinner"></div></div>';
+  let data;
+  try { data = await call('getLineHistory', line); }
+  catch(e) { document.getElementById('historyContent').innerHTML = `<div class="empty-state"><p>Error loading history.<br><small style="color:var(--danger)">${e}</small></p></div>`; return; }
+  lastHistoryData = data;
+  if (!data.length) { document.getElementById('historyContent').innerHTML = '<div class="empty-state"><p>No audits found for this selection.</p></div>'; return; }
+  const cl = state.checklist;
+  let html = '';
+  data.forEach(a => {
+    const cls = a.score>=80?'green':a.score>=60?'yellow':'red';
+    html += `<div class="audit-card">
+      <div class="audit-card-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="font-weight:700">${a.line || line}</span>
+          <span class="pill ${cls}">${a.score}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);text-align:right">${a.ts}<br>${a.auditor}</div>
+      </div>
+      <div class="audit-card-body" style="display:none">
+        <div class="items-grid">
+          ${cl.map(i=>`<div class="item-chip ${a.items[i.code]==='OK'?'ok':'nok'}">${i.code}</div>`).join('')}
+        </div>
+        ${a.actions.length ? `<div class="action-list">${a.actions.map(ac=>`<div class="action-item"><div class="ai-code">${ac.code}</div><div class="ai-problem">${ac.problem}</div><div class="ai-action">→ ${ac.action}${ac.plannedDate?' · '+ac.plannedDate:''}</div></div>`).join('')}</div>` : '<div style="color:var(--ok);font-size:13px;margin-top:10px">✓ No NOK items in this audit</div>'}
+      </div>
+    </div>`;
+  });
+  document.getElementById('historyContent').innerHTML = html;
+}
+
+function printHistory() {
+  if (!lastHistoryData.length) { showToast('Load history first, then print.', 'error'); return; }
+  const cl = state.checklist;
+  const genDate = new Date().toLocaleString();
+  let html = `
+    <div class="print-header">
+      <h1>5S Audit History Report</h1>
+      <div class="print-meta">Line: <b>${lastHistoryLineLabel}</b><br>Generated: ${genDate}</div>
+    </div>`;
+  lastHistoryData.forEach(a => {
+    html += `<div class="print-audit-block">
+      <div class="pa-head">${a.line} — ${a.ts} — Auditor: ${a.auditor} — Score: ${a.score}%</div>
+      <table class="print-table">
+        <thead><tr>${cl.map(i=>`<th>${i.code}</th>`).join('')}</tr></thead>
+        <tbody><tr>${cl.map(i=>`<td class="${a.items[i.code]==='OK'?'print-ok':'print-nok'}">${a.items[i.code]||'—'}</td>`).join('')}</tr></tbody>
+      </table>
+      ${a.actions.length ? `
+        <table class="print-table">
+          <thead><tr><th>Item</th><th>Problem</th><th>Action</th><th>Planned Date</th><th>Status</th></tr></thead>
+          <tbody>${a.actions.map(ac=>`<tr><td>${ac.code}</td><td>${ac.problem||'—'}</td><td>${ac.action||'—'}</td><td>${ac.plannedDate||'—'}</td><td>${ac.status||'—'}</td></tr>`).join('')}</tbody>
+        </table>` : '<div style="font-size:11px;color:#15803d;font-weight:600;margin-bottom:8px">No NOK items in this audit.</div>'}
+    </div>`;
+  });
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+// ── Actions ────────────────────────────────────────────────────
+let actionsFilter = 'ALL';
+
+async function loadActions() {
+  document.getElementById('actionsContent').innerHTML = '<div class="spinner-wrap"><div class="spinner"></div></div>';
+  try {
+    const data = await call('getAllActions');
+    state.allActions = data;
+    renderActions();
+  } catch(e) {
+    document.getElementById('actionsContent').innerHTML = '<div class="empty-state"><p>Error loading actions. Check Apps Script logs.</p></div>';
+  }
+}
+
+function getFilteredActions() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  let data = state.allActions;
+  const lineFilter = document.getElementById('actionsLineFilter').value;
+  if (lineFilter) data = data.filter(a => a.line === lineFilter);
+  if (actionsFilter === 'OPEN') data = data.filter(a => a.status === 'OPEN');
+  else if (actionsFilter === 'CLOSED') data = data.filter(a => a.status === 'CLOSED');
+  else if (actionsFilter === 'OVERDUE') data = data.filter(a => a.overdue);
+  return data;
+}
+
+function renderActions() {
+  const data = getFilteredActions();
+  const lineFilter = document.getElementById('actionsLineFilter').value;
+
+  if (!data.length) {
+    const filterLabel = [actionsFilter!=='ALL'?actionsFilter:null, lineFilter||null].filter(Boolean).join(' / ');
+    document.getElementById('actionsContent').innerHTML = `<div class="empty-state"><p>No actions found${filterLabel?' with filter: '+filterLabel:''}.</p></div>`;
+    return;
+  }
+
+  let html = `<div class="card" style="padding:0;overflow:hidden">
+    <table class="action-table">
+      <thead><tr>
+        <th>Line</th><th>Item</th><th>Problem</th><th>Action</th><th>Plan Date</th><th>Auditor</th><th>Status</th>
+      </tr></thead><tbody>`;
+  data.forEach(a => {
+    const dateClass = a.overdue ? 'overdue' : '';
+    const badge = a.status === 'OPEN'
+      ? `<span class="status-badge open">OPEN</span>`
+      : `<span class="status-badge closed">CLOSED</span>`;
+    html += `<tr>
+      <td style="font-weight:600;white-space:nowrap">${a.line}</td>
+      <td><span style="color:var(--warn);font-weight:700">${a.code}</span></td>
+      <td style="max-width:180px">${a.problem || '—'}</td>
+      <td style="max-width:180px">${a.action || '—'}</td>
+      <td class="${dateClass}" style="white-space:nowrap">${a.plannedDate || '—'}</td>
+      <td style="color:var(--muted);white-space:nowrap">${a.auditor}</td>
+      <td>${badge}${a.status==='OPEN' ? `<br><button onclick="closeAction('${a.actionId}',this)" style="margin-top:4px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:2px 8px;cursor:pointer;font-size:11px">✓ Close</button>` : ''}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('actionsContent').innerHTML = html;
+}
+
+function filterActions(f, btn) {
+  actionsFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderActions();
+}
+
+function printActions() {
+  const data = getFilteredActions();
+  const lineFilter = document.getElementById('actionsLineFilter').value || 'All Lines';
+  const genDate = new Date().toLocaleString();
+  if (!data.length) { showToast('No actions to print with the current filter.', 'error'); return; }
+
+  let html = `
+    <div class="print-header">
+      <h1>5S Action Plan Report</h1>
+      <div class="print-meta">Line: <b>${lineFilter}</b><br>Status filter: <b>${actionsFilter}</b><br>Generated: ${genDate}</div>
+    </div>
+    <table class="print-table">
+      <thead><tr><th>Line</th><th>Item</th><th>Problem</th><th>Root Cause</th><th>Action</th><th>Planned Date</th><th>Auditor</th><th>Status</th></tr></thead>
+      <tbody>`;
+  data.forEach(a => {
+    html += `<tr>
+      <td>${a.line}</td>
+      <td>${a.code}</td>
+      <td>${a.problem||'—'}</td>
+      <td>${a.rootCause||'—'}</td>
+      <td>${a.action||'—'}</td>
+      <td class="${a.overdue?'print-overdue':''}">${a.plannedDate||'—'}</td>
+      <td>${a.auditor}</td>
+      <td>${a.status}${a.overdue?' (OVERDUE)':''}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+async function closeAction(actionId, btn) {
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    const res = await call('updateActionStatus', actionId, 'CLOSED', new Date().toISOString().slice(0,10));
+    if (res.ok) {
+      showToast('Action closed ✓', 'success');
+      await loadActions();
+    } else {
+      btn.disabled = false; btn.textContent = '✓ Close';
+      showToast('Error closing action', 'error');
+    }
+  } catch(e) {
+    btn.disabled = false; btn.textContent = '✓ Close';
+    showToast('Error: ' + e, 'error');
+  }
+}
+
+// ── Utils ──────────────────────────────────────────────────────
+function call(fn, ...args) {
+  return new Promise((res, rej) => {
+    google.script.run
+      .withSuccessHandler(data => {
+        if (data && data.error) { rej(data.error); return; }
+        res(data);
+      })
+      .withFailureHandler(err => rej(err && err.message ? err.message : String(err)))
+      [fn](...args);
+  });
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(()=>t.className='', 3000);
+}
+</script>
+</body>
+</html>

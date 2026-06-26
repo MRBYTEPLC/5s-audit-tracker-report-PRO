@@ -1,0 +1,54 @@
+MIT License
+
+Copyright (c) 2026 MrBytePLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## Educational Use & Trademark Disclaimer
+
+This project implements a 5S workplace-audit tool inspired by the 5S
+methodology (Seiri, Seiton, Seiso, Seiketsu, Shitsuke), a widely taught
+component of lean manufacturing and the Toyota Production System (TPS).
+
+- The 5S **methodology** (the five organizational steps and their general
+  principles) is an industry-standard lean-manufacturing practice, not the
+  proprietary property of any single company. It is taught and applied
+  across countless organizations, industries, universities, and
+  certification programs worldwide.
+- This repository, its checklist wording, and its terminology (e.g. "red
+  tag," "kanban," "andon," "takt time," "kaizen") use **generic lean-
+  manufacturing vocabulary** that is common across the industry. No text,
+  graphics, or materials have been copied from Toyota's official
+  publications, training materials, or marketing assets.
+- **"Toyota," "Toyota Production System," and any related names, marks, or
+  logos are trademarks of Toyota Motor Corporation.** This project is an
+  independent, unofficial educational implementation and is **not
+  affiliated with, endorsed by, or sponsored by Toyota Motor Corporation**
+  in any way.
+- This software, its checklist content, and accompanying documentation are
+  provided **for educational and internal continuous-improvement purposes
+  only**. It is intended as a learning resource and a practical example of
+  how to digitize a 5S audit workflow — not as an official Toyota standard,
+  certification, or audit instrument.
+- Users deploying this tool in a commercial or industrial setting are
+  encouraged to adapt the checklist items to their own company's internal
+  5S/lean standards and to consult their organization's quality, EHS, or
+  legal department as needed.
